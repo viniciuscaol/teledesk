@@ -14,7 +14,7 @@ Este documento registra a auditoria inicial e a implementação proposta na PR #
 | Linux | Implementado em `core_main` com o parser compartilhado | Host, chave pública, API e relay não vazios |
 | macOS | Implementado em `core_main`, usando o nome do bundle `.app` | Host, chave pública, API e relay não vazios |
 
-A ausência desse mecanismo não significa que Linux ou macOS não possam usar servidores personalizados. As opções normais de configuração do aplicativo continuam existindo; o que não foi encontrado foi o equivalente ao fluxo de bootstrap por nome do executável usado no Windows.
+As opções normais de configuração manual continuam existindo em todas as plataformas. A PR #9 acrescenta o provisionamento automático por nome do pacote/executável ao fluxo já existente no Windows.
 
 ## Mecanismo compartilhado
 
@@ -47,7 +47,7 @@ A aplicação explícita de `relay-server` foi incluída no ajuste documentado n
 
 ## Linux e macOS
 
-A PR #9 adiciona `get_custom_server_from_exe_name()` em `src/custom_server.rs`, reutilizado pelo Windows e pela inicialização multiplataforma. No Linux, o caminho atual do executável é analisado. No macOS, a resolução procura o diretório `.app` ancestral, pois o binário executado fica dentro do bundle e o nome distribuível é o nome do bundle.
+A PR #9 adiciona `get_custom_server_from_exe_name()` em `src/custom_server.rs`, reutilizado pelo Windows e pela inicialização multiplataforma. No Linux, o caminho atual do executável é analisado; quando executado como AppImage, a variável padrão `APPIMAGE` é preferida para recuperar o nome do pacote original. No macOS, a resolução procura o diretório `.app` ancestral, pois o binário executado fica dentro do bundle e o nome distribuível é o nome do bundle.
 
 Depois de `global_init()` e do carregamento do cliente customizado, `src/core_main.rs` aplica no Linux/macOS os valores não vazios de `key`, `custom-rendezvous-server`, `api-server` e `relay-server` por `Config::set_option`. O host é obrigatório para ativar o provisionamento; campos opcionais vazios não apagam valores já existentes. O Windows mantém seu fluxo de instalação e passa a reutilizar o resolvedor compartilhado.
 
