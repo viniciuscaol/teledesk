@@ -21,6 +21,18 @@ pub struct CustomServer {
     pub relay: String,
 }
 
+/// Resolve the custom-server payload embedded in the executable name.
+///
+/// The portable wrapper may provide the original application name through the
+/// runtime environment variable; otherwise the current executable path is used.
+pub fn get_custom_server_from_exe_name() -> ResultType<CustomServer> {
+    let executable = std::env::var(crate::common::PORTABLE_APPNAME_RUNTIME_ENV_KEY)
+        .ok()
+        .or_else(|| std::env::current_exe().ok().map(|path| path.to_string_lossy().into_owned()))
+        .ok_or_else(|| hbb_common::anyhow::anyhow!("Failed to resolve current executable path"))?;
+    get_custom_server_from_string(&executable)
+}
+
 fn get_custom_server_from_config_string(s: &str) -> ResultType<CustomServer> {
     let tmp: String = s.chars().rev().collect();
     const PK: &[u8; 32] = &[
