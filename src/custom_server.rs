@@ -30,6 +30,11 @@ pub fn get_custom_server_from_exe_name() -> ResultType<CustomServer> {
         return get_custom_server_from_string(&portable_exe);
     }
 
+    #[cfg(target_os = "linux")]
+    if let Ok(appimage) = std::env::var("APPIMAGE") {
+        return get_custom_server_from_string(&appimage);
+    }
+
     let path = std::env::current_exe()?;
     #[cfg(target_os = "macos")]
     let executable = {
@@ -162,7 +167,9 @@ mod test {
         assert!(get_custom_server_from_string("rustdesk.exe").is_err());
         assert!(get_custom_server_from_string("rustdesk").is_err());
         assert_eq!(
-            get_custom_server_from_string("teledesk-host=server.example.net,.AppImage").unwrap().host,
+            get_custom_server_from_string("teledesk-host=server.example.net,.AppImage")
+                .unwrap()
+                .host,
             "server.example.net"
         );
         assert_eq!(
