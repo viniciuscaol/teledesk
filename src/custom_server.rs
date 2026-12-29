@@ -26,10 +26,33 @@ pub struct CustomServer {
 /// The portable wrapper may provide the original application name through the
 /// runtime environment variable; otherwise the current executable path is used.
 pub fn get_custom_server_from_exe_name() -> ResultType<CustomServer> {
-    let executable = std::env::var(crate::common::PORTABLE_APPNAME_RUNTIME_ENV_KEY)
-        .ok()
-        .or_else(|| std::env::current_exe().ok().map(|path| path.to_string_lossy().into_owned()))
-        .ok_or_else(|| hbb_common::anyhow::anyhow!("Failed to resolve current executable path"))?;
+    if let Ok(portable_exe) = std::env::var(crate::common::PORTABLE_APPNAME_RUNTIME_ENV_KEY) {
+        return get_custom_server_from_string(&portable_exe);
+    }
+
+    let path = std::env::current_exe()?;
+    #[cfg(target_os = "macos")]
+    let executable = {
+        // The running binary lives inside the .app bundle. The distributable name,
+        // including its custom-server suffix, belongs to the bundle directory.
+        let bundle = path
+            .ancestors()
+            .find(|candidate| {
+                candidate
+                    .extension()
+                    .map(|extension| extension.eq_ignore_ascii_case("app"))
+                    .unwrap_or(false)
+            })
+            .unwrap_or(path.as_path());
+        bundle
+            .file_name()
+            .ok_or_else(|| hbb_common::anyhow::anyhow!("Failed to resolve application bundle name"))?
+            .to_string_lossy()
+            .into_owned()
+    };
+    #[cfg(not(target_os = "macos"))]
+    let executable = path.to_string_lossy().into_owned();
+
     get_custom_server_from_string(&executable)
 }
 
@@ -54,13 +77,17 @@ fn get_custom_server_from_config_string(s: &str) -> ResultType<CustomServer> {
 }
 
 pub fn get_custom_server_from_string(s: &str) -> ResultType<CustomServer> {
-    let s = if s.to_lowercase().ends_with(".exe.exe") {
-        &s[0..s.len() - 8]
-    } else if s.to_lowercase().ends_with(".exe") {
-        &s[0..s.len() - 4]
+    let lower = s.to_ascii_lowercase();
+    let suffix_len = if lower.ends_with(".exe.exe") {
+        8
+    } else if lower.ends_with(".exe") || lower.ends_with(".app") {
+        4
+    } else if lower.ends_with(".appimage") {
+        9
     } else {
-        s
+        0
     };
+    let s = &s[..s.len() - suffix_len];
     /*
      * The following code tokenizes the file name based on commas and
      * extracts relevant parts sequentially.
@@ -132,6 +159,14 @@ mod test {
     fn test_filename_license_string() {
         assert!(get_custom_server_from_string("rustdesk.exe").is_err());
         assert!(get_custom_server_from_string("rustdesk").is_err());
+        assert_eq!(
+            get_custom_server_from_string("teledesk-host=server.example.net,.AppImage").unwrap().host,
+            "server.example.net"
+        );
+        assert_eq!(
+            get_custom_server_from_string("teledesk-host=server.example.net,.app").unwrap().host,
+            "server.example.net"
+        );
         assert_eq!(
             get_custom_server_from_string("rustdesk-host=server.example.net.exe").unwrap(),
             CustomServer {
