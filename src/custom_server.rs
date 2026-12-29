@@ -40,13 +40,15 @@ pub fn get_custom_server_from_exe_name() -> ResultType<CustomServer> {
             .find(|candidate| {
                 candidate
                     .extension()
-                    .map(|extension| extension.eq_ignore_ascii_case("app"))
+                    .map(|extension| extension.to_string_lossy().eq_ignore_ascii_case("app"))
                     .unwrap_or(false)
             })
             .unwrap_or(path.as_path());
         bundle
             .file_name()
-            .ok_or_else(|| hbb_common::anyhow::anyhow!("Failed to resolve application bundle name"))?
+            .ok_or_else(|| {
+                hbb_common::anyhow::anyhow!("Failed to resolve application bundle name")
+            })?
             .to_string_lossy()
             .into_owned()
     };
