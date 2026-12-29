@@ -58,6 +58,25 @@ pub fn core_main() -> Option<CoreMainAction> {
     }
     #[cfg(not(all(target_os = "linux", feature = "drm")))]
     crate::load_custom_client();
+
+    // Linux and macOS use the same executable-name provisioning format as Windows.
+    // Apply only non-empty values so optional fields do not erase existing settings.
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    if let Ok(server) = crate::custom_server::get_custom_server_from_exe_name() {
+        if !server.host.is_empty() {
+            for (key, value) in [
+                ("key", server.key),
+                ("custom-rendezvous-server", server.host),
+                ("api-server", server.api),
+                ("relay-server", server.relay),
+            ] {
+                if !value.is_empty() {
+                    config::Config::set_option(key.to_owned(), value);
+                }
+            }
+        }
+    }
+
     #[cfg(windows)]
     if !crate::platform::windows::bootstrap() {
         // return None to terminate the process
