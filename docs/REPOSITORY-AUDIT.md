@@ -27,6 +27,9 @@
 
 ## Próximas verificações técnicas
 
+- O Flutter possui `ServerModel` e uma tela de servidor (`server_page.dart`), além da opção `hide-server-settings`; isso indica que a configuração de servidor é parte da UI atual. Ainda é necessário rastrear a persistência e o caminho nativo até `hbb_common::config` antes de definir uma configuração corporativa fixa.
+- As constantes Flutter incluem opções para ocultar configurações de servidor, proxy e WebSocket. Elas são opções de interface/comportamento e não devem ser tratadas, isoladamente, como mecanismo de segurança.
+- A leitura direta do caminho `libs/hbb_common/src/config.rs` no repositório principal não foi possível via API do GitHub; o `.gitmodules` confirma que `libs/hbb_common` é um submódulo, então sua revisão deve ser feita na revisão efetiva do gitlink/submódulo.
 - Mapear as constantes e a tela de configuração de ID server, relay, API e chave pública.
 - Identificar os pontos de branding: nome de processo/serviço, ícones, instaladores, bundle IDs, strings e URLs.
 - Enumerar workflows de entrada e validar os checks em PR.
