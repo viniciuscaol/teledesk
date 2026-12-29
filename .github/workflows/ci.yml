@@ -15,7 +15,7 @@ on:
       - "README.md"
   push:
     branches:
-      - master
+      - main
     paths-ignore:
       - ".github/**"
       - "docs/**"
@@ -27,7 +27,7 @@ on:
 permissions:
   contents: read
 
-# A new push to a pull request cancels the run of its previous commit; master runs are never cancelled.
+# A new push to a pull request cancels the run of its previous commit; main runs are never cancelled.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -183,8 +183,8 @@ jobs:
 
     - uses: Swatinem/rust-cache@e18b497796c12c097a38f9edb9d0641fb99eee32 # v2
       with:
-        # PRs restore master's entry; letting each PR save its own ~2 GB evicts the other caches.
-        save-if: ${{ github.ref == 'refs/heads/master' }}
+        # PRs restore main's entry; letting each PR save its own ~2 GB evicts the other caches.
+        save-if: ${{ github.ref == 'refs/heads/main' }}
 
     - name: Build
       uses: actions-rs/cargo@844f36862e911db73fe0815f00a4a2602c279505 # v1
